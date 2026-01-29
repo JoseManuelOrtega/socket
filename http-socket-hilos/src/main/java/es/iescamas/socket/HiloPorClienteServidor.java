@@ -83,13 +83,19 @@ public class HiloPorClienteServidor implements Runnable {
                 int start = 4;
                 int end = requestLine.indexOf(' ', start);
                 if (end > start) 
-                	path = requestLine.substring(start, end);
+                    path = requestLine.substring(start, end);
             }
 
             // 2) Favicon: servir el fichero real desde resources y salir
             if ("/favicon.ico".equals(path)) {
                 serveFavicon(out);
                 return;
+            }
+
+            // === MEJORA 1: ruta dinámica /nombre/<nombre> ===
+            String nombre = "";
+            if (path.startsWith("/nombre/")) {
+                nombre = path.substring("/nombre/".length());
             }
 
             // 3) Datos del cliente
@@ -107,6 +113,7 @@ public class HiloPorClienteServidor implements Runnable {
                     + "</head>"
                     + "<body style='background-color: coral;'>"
                     + "<h3 style='color:blue;'>Servidor OK</h3>"
+                    + "<p>Hola " + nombre + "</p>"
                     + "<p>Path: " + path + "</p>"
                     + "<p>Server: " + fecha + "</p>"
                     + "<p>Hilo: " + Thread.currentThread().getName() + "</p>"
@@ -128,7 +135,7 @@ public class HiloPorClienteServidor implements Runnable {
             out.write(bodyBytes);
             out.flush();
 
-            // Log: ignorar favicon (ya se devuelve arriba) y registrar petición normal
+            // Log
             System.out.println("[" + Thread.currentThread().getName() + "] " + requestLine);
             System.out.println("[" + Thread.currentThread().getName() + "] Cliente: " + remote);
             System.out.println("[" + Thread.currentThread().getName() + "] Petición procesada: " + fecha);
