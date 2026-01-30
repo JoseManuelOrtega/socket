@@ -69,6 +69,10 @@ public class HiloPorClienteServidor implements Runnable {
      * Procesa la conexión de un cliente.
      */
     private void processClientRequest(Socket clientSocket) throws IOException {
+
+        // === MEJORA 2: inicio medición de tiempo ===
+        long startTime = System.currentTimeMillis();
+
         try (clientSocket;
              InputStream in = clientSocket.getInputStream();
              BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.US_ASCII));
@@ -82,7 +86,7 @@ public class HiloPorClienteServidor implements Runnable {
             if (requestLine.startsWith("GET ")) {
                 int start = 4;
                 int end = requestLine.indexOf(' ', start);
-                if (end > start) 
+                if (end > start)
                     path = requestLine.substring(start, end);
             }
 
@@ -92,7 +96,6 @@ public class HiloPorClienteServidor implements Runnable {
                 return;
             }
 
-            // === MEJORA 1: ruta dinámica /nombre/<nombre> ===
             String nombre = "";
             if (path.startsWith("/nombre/")) {
                 nombre = path.substring("/nombre/".length());
@@ -100,11 +103,14 @@ public class HiloPorClienteServidor implements Runnable {
 
             // 3) Datos del cliente
             String clientIp = clientSocket.getInetAddress().getHostAddress();
-            int clientPort = clientSocket.getPort(); // puerto remoto del cliente
-            String remote = clientSocket.getRemoteSocketAddress().toString(); // /IP:PUERTO
+            int clientPort = clientSocket.getPort();
+            String remote = clientSocket.getRemoteSocketAddress().toString();
 
             long time = System.currentTimeMillis();
             String fecha = new SimpleDateFormat("dd/MM/yy HH:mm:ss").format(new Date(time));
+
+            long endTime = System.currentTimeMillis();
+            long duration = endTime - startTime;
 
             String body = "<html>"
                     + "<head>"
@@ -117,6 +123,7 @@ public class HiloPorClienteServidor implements Runnable {
                     + "<p>Path: " + path + "</p>"
                     + "<p>Server: " + fecha + "</p>"
                     + "<p>Hilo: " + Thread.currentThread().getName() + "</p>"
+                    + "<p>Tiempo de procesamiento: " + duration + " ms</p>"
                     + "<p>Cliente IP: " + clientIp + "</p>"
                     + "<p>Cliente puerto: " + clientPort + "</p>"
                     + "<p>Remote: " + remote + "</p>"
@@ -138,6 +145,7 @@ public class HiloPorClienteServidor implements Runnable {
             // Log
             System.out.println("[" + Thread.currentThread().getName() + "] " + requestLine);
             System.out.println("[" + Thread.currentThread().getName() + "] Cliente: " + remote);
+            System.out.println("[" + Thread.currentThread().getName() + "] Tiempo: " + duration + " ms");
             System.out.println("[" + Thread.currentThread().getName() + "] Petición procesada: " + fecha);
         }
     }
