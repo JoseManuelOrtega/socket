@@ -29,6 +29,13 @@ public class HiloPorClienteServidor implements Runnable {
     /** Referencia al hilo que ejecuta run(). */
     protected Thread runningThread = null;
 
+    // === MEJORA 3: contador global de peticiones ===
+    private static int requestCount = 0;
+
+    private static synchronized int nextRequestNumber() {
+        return ++requestCount;
+    }
+
     public HiloPorClienteServidor(int serverPort) {
         this.serverPort = serverPort;
     }
@@ -90,18 +97,21 @@ public class HiloPorClienteServidor implements Runnable {
                     path = requestLine.substring(start, end);
             }
 
-            // 2) Favicon: servir el fichero real desde resources y salir
+            // 2) Favicon
             if ("/favicon.ico".equals(path)) {
                 serveFavicon(out);
                 return;
             }
 
+            // === MEJORA 1: ruta dinámica /nombre/<nombre> ===
             String nombre = "";
             if (path.startsWith("/nombre/")) {
                 nombre = path.substring("/nombre/".length());
             }
 
-            // 3) Datos del cliente
+            int requestNumber = nextRequestNumber();
+
+            // Datos del cliente
             String clientIp = clientSocket.getInetAddress().getHostAddress();
             int clientPort = clientSocket.getPort();
             String remote = clientSocket.getRemoteSocketAddress().toString();
@@ -119,6 +129,7 @@ public class HiloPorClienteServidor implements Runnable {
                     + "</head>"
                     + "<body style='background-color: coral;'>"
                     + "<h3 style='color:blue;'>Servidor OK</h3>"
+                    + "<p><strong>Petición número:</strong> " + requestNumber + "</p>"
                     + "<p>Hola " + nombre + "</p>"
                     + "<p>Path: " + path + "</p>"
                     + "<p>Server: " + fecha + "</p>"
@@ -143,6 +154,7 @@ public class HiloPorClienteServidor implements Runnable {
             out.flush();
 
             // Log
+            System.out.println("[" + Thread.currentThread().getName() + "] Petición #" + requestNumber);
             System.out.println("[" + Thread.currentThread().getName() + "] " + requestLine);
             System.out.println("[" + Thread.currentThread().getName() + "] Cliente: " + remote);
             System.out.println("[" + Thread.currentThread().getName() + "] Tiempo: " + duration + " ms");
